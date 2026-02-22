@@ -1,5 +1,6 @@
 pub use softtrack_core::models::{
-    ImageFormat, Metric, MetricType, MetricUnit, Pipeline, Project, Run, RunStatus, Screenshot,
+    Analysis, AnalysisComparison, ImageFormat, Metric, MetricType, MetricUnit, Pipeline, Project,
+    Run, RunStatus, Screenshot,
 };
 
 use serde::{Deserialize, Serialize};
@@ -71,4 +72,31 @@ pub struct MetricListResponse {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ScreenshotUploadResponse {
     pub screenshot: Screenshot,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SubmitAnalysisEntry {
+    pub name: String,
+    pub body: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source_model: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub metadata: Option<serde_json::Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub screenshot_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SubmitAnalysesRequest {
+    pub analyses: Vec<SubmitAnalysisEntry>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AnalysisListResponse {
+    pub analyses: Vec<Analysis>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AnalysisComparisonResponse {
+    pub comparisons: Vec<AnalysisComparison>,
 }

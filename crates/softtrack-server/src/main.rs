@@ -65,6 +65,7 @@ fn build_in_memory_state(config: AppConfig) -> Arc<app::AppState> {
         run_repo: Arc::new(InMemoryRunRepo::new()),
         metric_repo: Arc::new(InMemoryMetricRepo::new()),
         screenshot_repo: Arc::new(InMemoryScreenshotRepo::new()),
+        analysis_repo: Arc::new(InMemoryAnalysisRepo::new()),
         baseline_repo: Arc::new(InMemoryBaselineRepo::new()),
         user_repo: Arc::new(InMemoryUserRepo::new()),
         api_key_repo: Arc::new(InMemoryApiKeyRepo::new()),
@@ -112,6 +113,9 @@ async fn build_pg_state(config: &AppConfig) -> anyhow::Result<Arc<app::AppState>
         )),
         screenshot_repo: Arc::new(
             softtrack_db::repos::screenshot_repo::PgScreenshotRepo::new(pool.clone()),
+        ),
+        analysis_repo: Arc::new(
+            softtrack_db::repos::analysis_repo::PgAnalysisRepo::new(pool.clone()),
         ),
         baseline_repo: Arc::new(softtrack_db::repos::baseline_repo::PgBaselineRepo::new(
             pool.clone(),

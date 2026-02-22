@@ -4,7 +4,8 @@ use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use softtrack_client::{
     CreatePipelineRequest, CreateProjectRequest, CreateRunRequest, MetricType, MetricUnit,
-    RunStatus, SoftTrackClient, SubmitMetricEntry, SubmitMetricsRequest, UpdateRunRequest,
+    RunStatus, SoftTrackClient, SubmitAnalysesRequest, SubmitAnalysisEntry, SubmitMetricEntry,
+    SubmitMetricsRequest, UpdateRunRequest,
 };
 
 #[derive(Parser)]
@@ -38,6 +39,11 @@ enum Commands {
     Screenshot {
         #[command(subcommand)]
         action: ScreenshotCommands,
+    },
+    /// Submit and query analyses
+    Analysis {
+        #[command(subcommand)]
+        action: AnalysisCommands,
     },
     /// Manage projects
     Project {
@@ -160,6 +166,76 @@ enum ScreenshotCommands {
         /// Path to image file
         #[arg(long)]
         file: PathBuf,
+    },
+}
+
+#[derive(Subcommand)]
+enum AnalysisCommands {
+    /// Submit an analysis for a run
+    Submit {
+        /// Run ID
+        #[arg(long)]
+        run: String,
+
+        /// Analysis name (stable identifier for matching across runs)
+        #[arg(long)]
+        name: String,
+
+        /// Analysis body text
+        #[arg(long)]
+        body: String,
+
+        /// Source model (e.g., claude-sonnet-4, gpt-4o)
+        #[arg(long)]
+        source_model: Option<String>,
+
+        /// Optional screenshot ID to associate with
+        #[arg(long)]
+        screenshot_id: Option<String>,
+
+        /// Optional JSON metadata
+        #[arg(long)]
+        metadata: Option<String>,
+    },
+    /// Upload a screenshot and submit an analysis for it in one command
+    SubmitForScreenshot {
+        /// Run ID
+        #[arg(long)]
+        run: String,
+
+        /// Screenshot name
+        #[arg(long)]
+        screenshot_name: String,
+
+        /// Optional workflow name
+        #[arg(long)]
+        workflow: Option<String>,
+
+        /// Path to image file
+        #[arg(long)]
+        file: PathBuf,
+
+        /// Analysis name
+        #[arg(long)]
+        name: String,
+
+        /// Analysis body text
+        #[arg(long)]
+        body: String,
+
+        /// Source model
+        #[arg(long)]
+        source_model: Option<String>,
+
+        /// Optional JSON metadata
+        #[arg(long)]
+        metadata: Option<String>,
+    },
+    /// List analyses for a run
+    List {
+        /// Run ID
+        #[arg(long)]
+        run: String,
     },
 }
 
@@ -364,6 +440,93 @@ async fn main() -> Result<()> {
                     .context("failed to upload screenshot")?;
 
                 println!("{}", serde_json::to_string_pretty(&screenshot)?);
+            }
+        },
+        Commands::Analysis { action } => match action {
+            AnalysisCommands::Submit {
+                run,
+                name,
+                body,
+                source_model,
+                screenshot_id,
+                metadata,
+            } => {
+                let metadata_value = match metadata {
+                    Some(ref s) => Some(
+                        serde_json::from_str(s)
+                            .context("invalid JSON in --metadata")?,
+                    ),
+                    None => None,
+                };
+
+                let analyses = client
+                    .submit_analyses(
+                        &run,
+                        &SubmitAnalysesRequest {
+                            analyses: vec![SubmitAnalysisEntry {
+                                name,
+                                body,
+                                source_model,
+                                screenshot_id,
+                                metadata: metadata_value,
+                            }],
+                        },
+                    )
+                    .await
+                    .context("failed to submit analysis")?;
+
+                println!("{}", serde_json::to_string_pretty(&analyses)?);
+            }
+            AnalysisCommands::SubmitForScreenshot {
+                run,
+                screenshot_name,
+                workflow,
+                file,
+                name,
+                body,
+                source_model,
+                metadata,
+            } => {
+                let metadata_value = match metadata {
+                    Some(ref s) => Some(
+                        serde_json::from_str(s)
+                            .context("invalid JSON in --metadata")?,
+                    ),
+                    None => None,
+                };
+
+                let entry = SubmitAnalysisEntry {
+                    name,
+                    body,
+                    source_model,
+                    screenshot_id: None,
+                    metadata: metadata_value,
+                };
+
+                let (screenshot, analyses) = client
+                    .upload_screenshot_with_analysis(
+                        &run,
+                        &screenshot_name,
+                        workflow.as_deref(),
+                        &file,
+                        entry,
+                    )
+                    .await
+                    .context("failed to upload screenshot with analysis")?;
+
+                let result = serde_json::json!({
+                    "screenshot": screenshot,
+                    "analyses": analyses,
+                });
+                println!("{}", serde_json::to_string_pretty(&result)?);
+            }
+            AnalysisCommands::List { run } => {
+                let analyses = client
+                    .get_run_analyses(&run)
+                    .await
+                    .context("failed to list analyses")?;
+
+                println!("{}", serde_json::to_string_pretty(&analyses)?);
             }
         },
         Commands::Project { action } => match action {

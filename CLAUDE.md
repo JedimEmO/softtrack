@@ -1,6 +1,6 @@
 # SoftTrack
 
-Self-hosted server for tracking CI/CD soft results (metrics, screenshots, visual diffs). Rust workspace with 7 crates.
+Self-hosted server for tracking CI/CD soft results (metrics, screenshots, visual diffs, LLM analyses). Rust workspace with 7 crates.
 
 ## Workspace Structure
 
@@ -24,10 +24,11 @@ Self-hosted server for tracking CI/CD soft results (metrics, screenshots, visual
   - REST endpoints return `RestResult<T>` using `RestResponse::ok()`, `RestResponse::created()`, `RestResponse::no_content()`
   - File endpoints return `Result<impl IntoResponse, {Service}FileError>`
   - All builders require `.auth_provider(...)` call before `.build()`
-- **Newtype IDs**: `ProjectId(Uuid)`, `RunId(Uuid)`, etc. -- all in `softtrack-core/src/models/`
+- **Newtype IDs**: `ProjectId(Uuid)`, `RunId(Uuid)`, `AnalysisId(Uuid)`, etc. -- all in `softtrack-core/src/models/`
 - **SQLx runtime queries**: uses `sqlx::query()` with `.bind()` (not compile-time `query_as!` macros)
 - **Auth**: `NoopAuthProvider` for unauthenticated endpoints, `SoftTrackAuthProvider` for JWT + API key auth
 - **API keys**: prefixed with `stk_`, Argon2 hashed, prefix-based lookup
+- **Permissions**: defined in `ProjectRole::permissions()` in `softtrack-core/src/models/user.rs` -- must add new `{entity}:read`/`{entity}:write` entries when adding new entities
 
 ## Building & Testing
 

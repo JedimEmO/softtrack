@@ -1,13 +1,14 @@
 # SoftTrack
 
-A self-hosted server for tracking "soft results" from CI/CD pipelines -- performance metrics, UX measurements, screenshots, and other data that doesn't produce hard pass/fail outcomes.
+A self-hosted server for tracking "soft results" from CI/CD pipelines -- performance metrics, UX measurements, screenshots, LLM-generated UI analyses, and other data that doesn't produce hard pass/fail outcomes.
 
-SoftTrack gives teams visibility into how these metrics evolve across commits and branches, with visual diff capabilities for UI screenshots.
+SoftTrack gives teams visibility into how these metrics evolve across commits and branches, with visual diff capabilities for UI screenshots and trend tracking for qualitative analyses.
 
 ## Features
 
 - **Structured metrics** -- typed measurements (duration, percentage, score, size, numeric) with units
 - **Screenshot tracking** -- upload, store, and compare UI screenshots across runs
+- **LLM analyses** -- store AI-generated UI feedback as named text entries, with optional source model tracking and cross-run comparison
 - **Visual diff** -- pixel-level image comparison with change detection and diff overlays
 - **Multi-project** -- organize work into projects with pipelines and runs
 - **Git-aware** -- runs are linked to commit SHAs and branches
@@ -85,6 +86,22 @@ softtrack screenshot upload \
   --workflow checkout \
   --file ./screenshot.png
 
+# Submit an LLM analysis
+softtrack analysis submit \
+  --run $RUN_ID \
+  --name homepage-accessibility \
+  --body "All elements have appropriate ARIA labels." \
+  --source-model claude-sonnet-4
+
+# Upload screenshot + analysis in one command
+softtrack analysis submit-for-screenshot \
+  --run $RUN_ID \
+  --screenshot-name checkout-step-3 \
+  --file ./screenshot.png \
+  --name checkout-a11y \
+  --body "Missing alt text on 2 images." \
+  --source-model claude-sonnet-4
+
 # Finish the run
 softtrack run finish \
   --project my-app \
@@ -139,6 +156,7 @@ PATCH  /api/projects/{slug}/pipelines/{pipeline}/runs/{id}      Update run statu
 POST   /api/runs/{run_id}/metrics                       Submit metrics batch
 GET    /api/runs/{run_id}/metrics                       Get run metrics
 GET    /api/pipelines/{id}/metrics/history              Metric history
+GET    /api/compare/runs/{run_a}/{run_b}/metrics       Compare metrics between runs
 ```
 
 ### Screenshots
@@ -147,6 +165,15 @@ GET    /api/pipelines/{id}/metrics/history              Metric history
 POST   /api/runs/{run_id}/screenshots                   Upload screenshot (multipart)
 GET    /api/runs/{run_id}/screenshots/list              List screenshots
 GET    /api/screenshots/{id}/image                      Download image
+```
+
+### Analyses
+
+```
+POST   /api/runs/{run_id}/analyses                      Submit analyses batch (JSON)
+GET    /api/runs/{run_id}/analyses                      List analyses for a run
+GET    /api/pipelines/{id}/analyses/history             Analysis history by name
+GET    /api/compare/runs/{run_a}/{run_b}/analyses       Compare analyses between runs
 ```
 
 ### Auth

@@ -538,6 +538,134 @@ impl ScreenshotRepo for InMemoryScreenshotRepo {
 }
 
 // ---------------------------------------------------------------------------
+// InMemoryAnalysisRepo
+// ---------------------------------------------------------------------------
+
+pub struct InMemoryAnalysisRepo {
+    analyses: RwLock<HashMap<AnalysisId, Analysis>>,
+    /// Mapping from RunId to PipelineId, used by `get_history` to filter
+    /// analyses that belong to runs of a specific pipeline. Populated via
+    /// the `register_run` helper method.
+    run_pipelines: RwLock<HashMap<RunId, PipelineId>>,
+}
+
+impl InMemoryAnalysisRepo {
+    pub fn new() -> Self {
+        Self {
+            analyses: RwLock::new(HashMap::new()),
+            run_pipelines: RwLock::new(HashMap::new()),
+        }
+    }
+
+    /// Register a run-to-pipeline mapping so that `get_history` can resolve
+    /// which pipeline an analysis's run belongs to. Call this in tests after
+    /// creating runs.
+    pub async fn register_run(&self, run_id: RunId, pipeline_id: PipelineId) {
+        self.run_pipelines
+            .write()
+            .await
+            .insert(run_id, pipeline_id);
+    }
+}
+
+#[async_trait]
+impl AnalysisRepo for InMemoryAnalysisRepo {
+    async fn create_batch(&self, analyses: &[NewAnalysis]) -> Result<Vec<Analysis>, RepoError> {
+        let now = Utc::now();
+        let mut store = self.analyses.write().await;
+        let mut created = Vec::with_capacity(analyses.len());
+
+        for a in analyses {
+            let analysis = Analysis {
+                id: AnalysisId::new(),
+                run_id: a.run_id,
+                screenshot_id: a.screenshot_id,
+                name: a.name.clone(),
+                body: a.body.clone(),
+                source_model: a.source_model.clone(),
+                metadata: a.metadata.clone(),
+                created_at: now,
+            };
+            store.insert(analysis.id, analysis.clone());
+            created.push(analysis);
+        }
+
+        Ok(created)
+    }
+
+    async fn list_by_run(&self, run_id: RunId) -> Result<Vec<Analysis>, RepoError> {
+        let store = self.analyses.read().await;
+        let items: Vec<Analysis> = store
+            .values()
+            .filter(|a| a.run_id == run_id)
+            .cloned()
+            .collect();
+        Ok(items)
+    }
+
+    async fn get_history(
+        &self,
+        pipeline_id: PipelineId,
+        name: &str,
+        limit: u32,
+    ) -> Result<Vec<Analysis>, RepoError> {
+        let analyses_store = self.analyses.read().await;
+        let run_map = self.run_pipelines.read().await;
+
+        let mut items: Vec<Analysis> = analyses_store
+            .values()
+            .filter(|a| {
+                a.name == name
+                    && run_map
+                        .get(&a.run_id)
+                        .map(|pid| *pid == pipeline_id)
+                        .unwrap_or(false)
+            })
+            .cloned()
+            .collect();
+        items.sort_by(|a, b| b.created_at.cmp(&a.created_at)); // newest first
+        items.truncate(limit as usize);
+        Ok(items)
+    }
+
+    async fn compare_runs(
+        &self,
+        run_a: RunId,
+        run_b: RunId,
+    ) -> Result<Vec<AnalysisComparison>, RepoError> {
+        let store = self.analyses.read().await;
+
+        let analyses_a: HashMap<&str, &Analysis> = store
+            .values()
+            .filter(|a| a.run_id == run_a)
+            .map(|a| (a.name.as_str(), a))
+            .collect();
+
+        let analyses_b: HashMap<&str, &Analysis> = store
+            .values()
+            .filter(|a| a.run_id == run_b)
+            .map(|a| (a.name.as_str(), a))
+            .collect();
+
+        let mut comparisons = Vec::new();
+        for (name, aa) in &analyses_a {
+            if let Some(ab) = analyses_b.get(name) {
+                comparisons.push(AnalysisComparison {
+                    analysis_name: name.to_string(),
+                    body_a: aa.body.clone(),
+                    body_b: ab.body.clone(),
+                    source_model_a: aa.source_model.clone(),
+                    source_model_b: ab.source_model.clone(),
+                });
+            }
+        }
+
+        comparisons.sort_by(|a, b| a.analysis_name.cmp(&b.analysis_name));
+        Ok(comparisons)
+    }
+}
+
+// ---------------------------------------------------------------------------
 // InMemoryBaselineRepo
 // ---------------------------------------------------------------------------
 

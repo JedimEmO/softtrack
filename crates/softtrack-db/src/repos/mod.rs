@@ -3,6 +3,7 @@ pub mod pipeline_repo;
 pub mod run_repo;
 pub mod metric_repo;
 pub mod screenshot_repo;
+pub mod analysis_repo;
 pub mod baseline_repo;
 pub mod user_repo;
 pub mod api_key_repo;

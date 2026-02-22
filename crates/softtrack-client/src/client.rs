@@ -221,6 +221,64 @@ impl SoftTrackClient {
         Ok(list.metrics)
     }
 
+    // --- Analyses ---
+
+    pub async fn submit_analyses(
+        &self,
+        run_id: &str,
+        req: &SubmitAnalysesRequest,
+    ) -> Result<Vec<Analysis>> {
+        let resp = self
+            .request(
+                reqwest::Method::POST,
+                &format!("/runs/{}/analyses", run_id),
+            )
+            .json(req)
+            .send()
+            .await?;
+        let list: AnalysisListResponse = self.handle_response(resp).await?;
+        Ok(list.analyses)
+    }
+
+    pub async fn get_run_analyses(&self, run_id: &str) -> Result<Vec<Analysis>> {
+        let resp = self
+            .request(
+                reqwest::Method::GET,
+                &format!("/runs/{}/analyses", run_id),
+            )
+            .send()
+            .await?;
+        let list: AnalysisListResponse = self.handle_response(resp).await?;
+        Ok(list.analyses)
+    }
+
+    pub async fn upload_screenshot_with_analysis(
+        &self,
+        run_id: &str,
+        name: &str,
+        workflow: Option<&str>,
+        file_path: &Path,
+        analysis: SubmitAnalysisEntry,
+    ) -> Result<(Screenshot, Vec<Analysis>)> {
+        let screenshot = self
+            .upload_screenshot(run_id, name, workflow, file_path)
+            .await?;
+
+        let mut entry = analysis;
+        entry.screenshot_id = Some(screenshot.id.0.to_string());
+
+        let analyses = self
+            .submit_analyses(
+                run_id,
+                &SubmitAnalysesRequest {
+                    analyses: vec![entry],
+                },
+            )
+            .await?;
+
+        Ok((screenshot, analyses))
+    }
+
     // --- Screenshots ---
 
     pub async fn upload_screenshot(

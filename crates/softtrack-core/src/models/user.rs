@@ -84,6 +84,8 @@ impl ProjectRole {
                 "metric:read".into(),
                 "screenshot:write".into(),
                 "screenshot:read".into(),
+                "analysis:write".into(),
+                "analysis:read".into(),
                 "api_key:manage".into(),
             ],
             ProjectRole::Member => vec![
@@ -99,6 +101,8 @@ impl ProjectRole {
                 "metric:read".into(),
                 "screenshot:write".into(),
                 "screenshot:read".into(),
+                "analysis:write".into(),
+                "analysis:read".into(),
             ],
             ProjectRole::Viewer => vec![
                 "project:read".into(),
@@ -106,6 +110,7 @@ impl ProjectRole {
                 "run:read".into(),
                 "metric:read".into(),
                 "screenshot:read".into(),
+                "analysis:read".into(),
             ],
         }
     }

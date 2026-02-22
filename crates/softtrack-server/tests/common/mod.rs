@@ -56,6 +56,7 @@ pub async fn test_app() -> TestServer {
         run_repo: Arc::new(InMemoryRunRepo::new()),
         metric_repo: Arc::new(InMemoryMetricRepo::new()),
         screenshot_repo: Arc::new(InMemoryScreenshotRepo::new()),
+        analysis_repo: Arc::new(InMemoryAnalysisRepo::new()),
         baseline_repo: Arc::new(InMemoryBaselineRepo::new()),
         user_repo,
         api_key_repo: Arc::new(InMemoryApiKeyRepo::new()),

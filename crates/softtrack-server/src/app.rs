@@ -16,6 +16,7 @@ pub struct AppState {
     pub run_repo: Arc<dyn RunRepo>,
     pub metric_repo: Arc<dyn MetricRepo>,
     pub screenshot_repo: Arc<dyn ScreenshotRepo>,
+    pub analysis_repo: Arc<dyn AnalysisRepo>,
     pub baseline_repo: Arc<dyn BaselineRepo>,
     pub user_repo: Arc<dyn UserRepo>,
     pub api_key_repo: Arc<dyn ApiKeyRepo>,
@@ -40,6 +41,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
     let run_service = services::runs::RunServiceImpl::new(state.clone());
     let metric_service = services::metrics::MetricServiceImpl::new(state.clone());
     let screenshot_service = services::screenshots::ScreenshotServiceImpl::new(state.clone());
+    let analysis_service = services::analyses::AnalysisServiceImpl::new(state.clone());
     let auth_service = services::auth::AuthServiceImpl::new(state.clone());
     let api_key_service = services::api_keys::ApiKeyServiceImpl::new(state.clone());
 
@@ -59,6 +61,9 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         services::screenshots::ScreenshotFileServiceBuilder::new(screenshot_service)
             .auth_provider(auth.clone())
             .build();
+    let analysis_router = services::analyses::AnalysisApiBuilder::new(analysis_service)
+        .auth_provider(auth.clone())
+        .build();
     let auth_router = services::auth::AuthApiBuilder::new(auth_service)
         .auth_provider(auth.clone())
         .build();
@@ -72,6 +77,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .merge(run_router)
         .merge(metric_router)
         .merge(screenshot_router)
+        .merge(analysis_router)
         .merge(auth_router)
         .merge(api_key_router)
 }

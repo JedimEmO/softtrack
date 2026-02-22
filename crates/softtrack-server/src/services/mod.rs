@@ -3,6 +3,7 @@ pub mod pipelines;
 pub mod runs;
 pub mod metrics;
 pub mod screenshots;
+pub mod analyses;
 pub mod auth;
 pub mod api_keys;
 
