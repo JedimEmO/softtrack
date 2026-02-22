@@ -1,0 +1,78 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/softtrack-core",
+    "crates/softtrack-server",
+    "crates/softtrack-db",
+    "crates/softtrack-storage",
+    "crates/softtrack-diff",
+    "crates/softtrack-client",
+    "crates/softtrack-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+# Internal crates
+softtrack-core = { path = "crates/softtrack-core" }
+softtrack-db = { path = "crates/softtrack-db" }
+softtrack-storage = { path = "crates/softtrack-storage" }
+softtrack-diff = { path = "crates/softtrack-diff" }
+softtrack-client = { path = "crates/softtrack-client" }
+
+# Async runtime
+tokio = { version = "1", features = ["full"] }
+async-trait = "0.1"
+
+# Web framework
+axum = { version = "0.8", features = ["multipart"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["cors", "trace"] }
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+schemars = { version = "0.8", features = ["chrono", "uuid1"] }
+
+# Database
+sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "postgres", "uuid", "chrono", "json"] }
+
+# Auth / RAS
+ras-rest-macro = { git = "https://github.com/JedimEmO/rust-agent-stack" }
+ras-rest-core = { git = "https://github.com/JedimEmO/rust-agent-stack" }
+ras-file-macro = { git = "https://github.com/JedimEmO/rust-agent-stack" }
+ras-auth-core = { git = "https://github.com/JedimEmO/rust-agent-stack" }
+ras-identity-core = { git = "https://github.com/JedimEmO/rust-agent-stack" }
+ras-identity-session = { git = "https://github.com/JedimEmO/rust-agent-stack" }
+ras-identity-local = { git = "https://github.com/JedimEmO/rust-agent-stack" }
+ras-identity-oauth2 = { git = "https://github.com/JedimEmO/rust-agent-stack" }
+
+# Common utilities
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+thiserror = "2"
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Image processing
+image = "0.25"
+
+# HTTP client (for client lib)
+reqwest = { version = "0.12", features = ["json", "multipart"] }
+
+# CLI
+clap = { version = "4", features = ["derive", "env"] }
+
+# Crypto
+argon2 = "0.5"
+sha2 = "0.10"
+rand = "0.8"
+
+# Testing
+axum-test = "18"
+tempfile = "3"
+
