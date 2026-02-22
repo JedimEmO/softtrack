@@ -960,6 +960,17 @@ impl ProjectMemberRepo for InMemoryProjectMemberRepo {
             .ok_or(RepoError::NotFound)?;
         Ok(())
     }
+
+    async fn list_by_user(&self, user_id: UserId) -> Result<Vec<ProjectMember>, RepoError> {
+        let store = self.members.read().await;
+        let mut items: Vec<ProjectMember> = store
+            .values()
+            .filter(|m| m.user_id == user_id)
+            .cloned()
+            .collect();
+        items.sort_by(|a, b| a.added_at.cmp(&b.added_at));
+        Ok(items)
+    }
 }
 
 // ---------------------------------------------------------------------------

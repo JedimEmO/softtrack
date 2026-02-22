@@ -59,6 +59,8 @@ fn build_in_memory_state(config: AppConfig) -> Arc<app::AppState> {
         blob_storage.clone(),
     ));
 
+    let local_provider = Arc::new(ras_identity_local::LocalUserProvider::new());
+
     Arc::new(app::AppState {
         project_repo: Arc::new(InMemoryProjectRepo::new()),
         pipeline_repo: Arc::new(InMemoryPipelineRepo::new()),
@@ -72,6 +74,7 @@ fn build_in_memory_state(config: AppConfig) -> Arc<app::AppState> {
         project_member_repo: Arc::new(InMemoryProjectMemberRepo::new()),
         blob_storage,
         diff_service,
+        local_provider: Some(local_provider),
         session_service: None,
         config,
     })
@@ -99,6 +102,8 @@ async fn build_pg_state(config: &AppConfig) -> anyhow::Result<Arc<app::AppState>
 
     // Set up OAuth2 session service if configured
     let session_service = setup_session_service(config).await;
+
+    let local_provider = Arc::new(ras_identity_local::LocalUserProvider::new());
 
     Ok(Arc::new(app::AppState {
         project_repo: Arc::new(softtrack_db::repos::project_repo::PgProjectRepo::new(
@@ -129,6 +134,7 @@ async fn build_pg_state(config: &AppConfig) -> anyhow::Result<Arc<app::AppState>
         ),
         blob_storage,
         diff_service,
+        local_provider: Some(local_provider),
         session_service,
         config: config.clone(),
     }))

@@ -8,6 +8,7 @@ members = [
     "crates/softtrack-diff",
     "crates/softtrack-client",
     "crates/softtrack-cli",
+    "crates/softtrack-web",
 ]
 
 [workspace.package]

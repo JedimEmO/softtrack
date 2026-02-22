@@ -27,4 +27,5 @@ pub trait ProjectMemberRepo: Send + Sync {
         project_id: ProjectId,
         user_id: UserId,
     ) -> Result<(), RepoError>;
+    async fn list_by_user(&self, user_id: UserId) -> Result<Vec<ProjectMember>, RepoError>;
 }

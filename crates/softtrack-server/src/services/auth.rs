@@ -13,6 +13,19 @@ use crate::app::AppState;
 // --- Request/Response types ---
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct RegisterRequest {
+    pub email: String,
+    pub password: String,
+    pub display_name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct LoginRequest {
+    pub email: String,
+    pub password: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct OAuthBeginRequest {
     pub provider: String,
 }
@@ -51,6 +64,8 @@ rest_service!({
     service_name: AuthApi,
     base_path: "/api/auth",
     endpoints: [
+        POST UNAUTHORIZED register(RegisterRequest) -> TokenResponse,
+        POST UNAUTHORIZED login(LoginRequest) -> TokenResponse,
         POST UNAUTHORIZED oauth/begin(OAuthBeginRequest) -> OAuthBeginResponse,
         POST UNAUTHORIZED oauth/callback(OAuthCallbackRequest) -> TokenResponse,
         POST UNAUTHORIZED refresh(RefreshRequest) -> TokenResponse,
@@ -72,6 +87,101 @@ impl AuthServiceImpl {
 
 #[async_trait::async_trait]
 impl AuthApiTrait for AuthServiceImpl {
+    async fn post_register(
+        &self,
+        req: RegisterRequest,
+    ) -> RestResult<TokenResponse> {
+        // Check if email already exists
+        if let Ok(Some(_)) = self.state.user_repo.get_by_email(&req.email).await {
+            return Err(RestError::conflict("email already registered"));
+        }
+
+        // Add credentials to LocalUserProvider (handles Argon2 hashing)
+        let local_provider = self
+            .state
+            .local_provider
+            .as_ref()
+            .ok_or_else(|| RestError::internal_server_error("local auth not configured"))?;
+
+        local_provider
+            .add_user(
+                req.email.clone(),
+                req.password,
+                Some(req.email.clone()),
+                Some(req.display_name.clone()),
+            )
+            .await
+            .map_err(|e| RestError::internal_server_error(&e.to_string()))?;
+
+        // Create user record in our database
+        let user = self
+            .state
+            .user_repo
+            .create(&NewUser {
+                email: req.email,
+                display_name: req.display_name,
+                avatar_url: None,
+                oauth_provider: None,
+                oauth_id: None,
+            })
+            .await
+            .map_err(|e| RestError::internal_server_error(&e.to_string()))?;
+
+        // Issue JWT
+        let token = crate::auth::provider::create_jwt(
+            &user.id.0.to_string(),
+            &self.state.config.jwt_secret,
+            86400,
+        )
+        .map_err(|e| RestError::internal_server_error(&e.to_string()))?;
+
+        Ok(RestResponse::created(TokenResponse { token, user }))
+    }
+
+    async fn post_login(
+        &self,
+        req: LoginRequest,
+    ) -> RestResult<TokenResponse> {
+        let local_provider = self
+            .state
+            .local_provider
+            .as_ref()
+            .ok_or_else(|| RestError::internal_server_error("local auth not configured"))?;
+
+        // Verify credentials through LocalUserProvider (Argon2 verification)
+        let payload = serde_json::json!({
+            "username": req.email,
+            "password": req.password,
+        });
+
+        use ras_identity_core::IdentityProvider;
+        local_provider
+            .verify(payload)
+            .await
+            .map_err(|_| RestError::unauthorized("invalid email or password"))?;
+
+        // Look up our user record
+        let user = self
+            .state
+            .user_repo
+            .get_by_email(&req.email)
+            .await
+            .map_err(|e| RestError::internal_server_error(&e.to_string()))?
+            .ok_or_else(|| RestError::unauthorized("invalid email or password"))?;
+
+        let _ = self.state.user_repo.update_last_login(user.id).await;
+
+        // Issue JWT
+        let token = crate::auth::provider::create_jwt(
+            &user.id.0.to_string(),
+            &self.state.config.jwt_secret,
+            86400,
+        )
+        .map_err(|e| RestError::internal_server_error(&e.to_string()))?;
+
+        Ok(RestResponse::ok(TokenResponse { token, user }))
+    }
+
     async fn post_oauth_begin(
         &self,
         req: OAuthBeginRequest,
@@ -82,7 +192,7 @@ impl AuthApiTrait for AuthServiceImpl {
             .state
             .session_service
             .as_ref()
-            .ok_or_else(|| RestError::internal_server_error("auth not configured"))?;
+            .ok_or_else(|| RestError::internal_server_error("OAuth not configured"))?;
 
         let payload = serde_json::to_value(OAuth2AuthPayload::StartFlow {
             provider_id: req.provider.clone(),
@@ -90,7 +200,6 @@ impl AuthApiTrait for AuthServiceImpl {
         })
         .map_err(|e| RestError::internal_server_error(&e.to_string()))?;
 
-        // begin_session for StartFlow returns an error containing the auth URL
         match session_service.begin_session("oauth2", payload).await {
             Ok(_) => Err(RestError::internal_server_error(
                 "unexpected success from StartFlow",
@@ -126,7 +235,7 @@ impl AuthApiTrait for AuthServiceImpl {
             .state
             .session_service
             .as_ref()
-            .ok_or_else(|| RestError::internal_server_error("auth not configured"))?;
+            .ok_or_else(|| RestError::internal_server_error("OAuth not configured"))?;
 
         let payload = serde_json::to_value(OAuth2AuthPayload::Callback {
             provider_id: req.provider.clone(),
@@ -142,13 +251,11 @@ impl AuthApiTrait for AuthServiceImpl {
             .await
             .map_err(|e| RestError::internal_server_error(&e.to_string()))?;
 
-        // Decode the JWT to get user info
         let claims = session_service
             .verify_session(&jwt)
             .await
             .map_err(|e| RestError::internal_server_error(&e.to_string()))?;
 
-        // Find or create the user in our database
         let user = self
             .find_or_create_user(
                 &req.provider,
@@ -158,11 +265,10 @@ impl AuthApiTrait for AuthServiceImpl {
             )
             .await?;
 
-        // Create our own JWT with the user's database ID
         let token = crate::auth::provider::create_jwt(
             &user.id.0.to_string(),
             &self.state.config.jwt_secret,
-            86400, // 24 hours
+            86400,
         )
         .map_err(|e| RestError::internal_server_error(&e.to_string()))?;
 
@@ -218,7 +324,6 @@ impl AuthServiceImpl {
         email: Option<&str>,
         display_name: Option<&str>,
     ) -> Result<User, RestError> {
-        // Try to find existing user by OAuth credentials
         if let Some(user) = self
             .state
             .user_repo
@@ -230,7 +335,6 @@ impl AuthServiceImpl {
             return Ok(user);
         }
 
-        // Create new user
         let new_user = NewUser {
             email: email.unwrap_or("").to_string(),
             display_name: display_name.unwrap_or("User").to_string(),

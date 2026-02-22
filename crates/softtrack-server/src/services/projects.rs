@@ -7,7 +7,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use softtrack_core::models::{NewProject, NewProjectMember, Project, ProjectRole, UpdateProject};
-use softtrack_core::repositories::{Pagination, RepoError};
+use softtrack_core::repositories::RepoError;
 
 use crate::app::AppState;
 use super::check_project_access;
@@ -96,13 +96,26 @@ impl ProjectApiTrait for ProjectServiceImpl {
         Ok(RestResponse::created(project))
     }
 
-    async fn get_projects(&self, _user: &AuthenticatedUser) -> RestResult<ProjectListResponse> {
-        let projects = self
+    async fn get_projects(&self, user: &AuthenticatedUser) -> RestResult<ProjectListResponse> {
+        let user_id: softtrack_core::models::UserId = uuid::Uuid::parse_str(&user.user_id)
+            .map_err(|_| RestError::internal_server_error("invalid user ID"))?
+            .into();
+
+        let memberships = self
             .state
-            .project_repo
-            .list(&Pagination::default())
+            .project_member_repo
+            .list_by_user(user_id)
             .await
             .map_err(map_repo_error)?;
+
+        let mut projects = Vec::with_capacity(memberships.len());
+        for membership in memberships {
+            match self.state.project_repo.get_by_id(membership.project_id).await {
+                Ok(project) => projects.push(project),
+                Err(RepoError::NotFound) => continue, // stale membership
+                Err(e) => return Err(map_repo_error(e)),
+            }
+        }
 
         Ok(RestResponse::ok(ProjectListResponse { projects }))
     }

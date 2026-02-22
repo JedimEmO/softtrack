@@ -133,4 +133,17 @@ impl ProjectMemberRepo for PgProjectMemberRepo {
         }
         Ok(())
     }
+
+    async fn list_by_user(&self, user_id: UserId) -> Result<Vec<ProjectMember>, RepoError> {
+        let rows = sqlx::query(
+            "SELECT project_id, user_id, role, added_at
+             FROM project_members WHERE user_id = $1 ORDER BY added_at",
+        )
+        .bind(user_id.0)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(map_sqlx_error)?;
+
+        rows.into_iter().map(row_to_member).collect()
+    }
 }

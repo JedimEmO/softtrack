@@ -1,0 +1,271 @@
+[
+  {
+    "name": "js_heap_used_mb",
+    "metric_type": "size",
+    "value": 2.47,
+    "unit": "megabytes",
+    "context": "01-login-page"
+  },
+  {
+    "name": "dom_node_count",
+    "metric_type": "numeric",
+    "value": 48,
+    "unit": "count",
+    "context": "01-login-page"
+  },
+  {
+    "name": "page_load_time_ms",
+    "metric_type": "duration",
+    "value": 1181,
+    "unit": "milliseconds",
+    "context": "01-login-page"
+  },
+  {
+    "name": "js_heap_used_mb",
+    "metric_type": "size",
+    "value": 2.6,
+    "unit": "megabytes",
+    "context": "02-register-success"
+  },
+  {
+    "name": "dom_node_count",
+    "metric_type": "numeric",
+    "value": 63,
+    "unit": "count",
+    "context": "02-register-success"
+  },
+  {
+    "name": "js_heap_used_mb",
+    "metric_type": "size",
+    "value": 2.63,
+    "unit": "megabytes",
+    "context": "03-project-list-empty"
+  },
+  {
+    "name": "dom_node_count",
+    "metric_type": "numeric",
+    "value": 63,
+    "unit": "count",
+    "context": "03-project-list-empty"
+  },
+  {
+    "name": "page_load_time_ms",
+    "metric_type": "duration",
+    "value": 616,
+    "unit": "milliseconds",
+    "context": "03-project-list-empty"
+  },
+  {
+    "name": "js_heap_used_mb",
+    "metric_type": "size",
+    "value": 2.93,
+    "unit": "megabytes",
+    "context": "04-project-created"
+  },
+  {
+    "name": "dom_node_count",
+    "metric_type": "numeric",
+    "value": 66,
+    "unit": "count",
+    "context": "04-project-created"
+  },
+  {
+    "name": "js_heap_used_mb",
+    "metric_type": "size",
+    "value": 3.4,
+    "unit": "megabytes",
+    "context": "05-project-overview"
+  },
+  {
+    "name": "dom_node_count",
+    "metric_type": "numeric",
+    "value": 99,
+    "unit": "count",
+    "context": "05-project-overview"
+  },
+  {
+    "name": "page_load_time_ms",
+    "metric_type": "duration",
+    "value": 624,
+    "unit": "milliseconds",
+    "context": "05-project-overview"
+  },
+  {
+    "name": "js_heap_used_mb",
+    "metric_type": "size",
+    "value": 3.7,
+    "unit": "megabytes",
+    "context": "06-pipeline-list"
+  },
+  {
+    "name": "dom_node_count",
+    "metric_type": "numeric",
+    "value": 93,
+    "unit": "count",
+    "context": "06-pipeline-list"
+  },
+  {
+    "name": "page_load_time_ms",
+    "metric_type": "duration",
+    "value": 618,
+    "unit": "milliseconds",
+    "context": "06-pipeline-list"
+  },
+  {
+    "name": "js_heap_used_mb",
+    "metric_type": "size",
+    "value": 4.05,
+    "unit": "megabytes",
+    "context": "07-pipeline-created"
+  },
+  {
+    "name": "dom_node_count",
+    "metric_type": "numeric",
+    "value": 104,
+    "unit": "count",
+    "context": "07-pipeline-created"
+  },
+  {
+    "name": "js_heap_used_mb",
+    "metric_type": "size",
+    "value": 3.21,
+    "unit": "megabytes",
+    "context": "08-pipeline-detail"
+  },
+  {
+    "name": "dom_node_count",
+    "metric_type": "numeric",
+    "value": 127,
+    "unit": "count",
+    "context": "08-pipeline-detail"
+  },
+  {
+    "name": "page_load_time_ms",
+    "metric_type": "duration",
+    "value": 629,
+    "unit": "milliseconds",
+    "context": "08-pipeline-detail"
+  },
+  {
+    "name": "js_heap_used_mb",
+    "metric_type": "size",
+    "value": 3.48,
+    "unit": "megabytes",
+    "context": "09-compare-setup"
+  },
+  {
+    "name": "dom_node_count",
+    "metric_type": "numeric",
+    "value": 96,
+    "unit": "count",
+    "context": "09-compare-setup"
+  },
+  {
+    "name": "page_load_time_ms",
+    "metric_type": "duration",
+    "value": 603,
+    "unit": "milliseconds",
+    "context": "09-compare-setup"
+  },
+  {
+    "name": "js_heap_used_mb",
+    "metric_type": "size",
+    "value": 3.23,
+    "unit": "megabytes",
+    "context": "10-settings"
+  },
+  {
+    "name": "dom_node_count",
+    "metric_type": "numeric",
+    "value": 99,
+    "unit": "count",
+    "context": "10-settings"
+  },
+  {
+    "name": "page_load_time_ms",
+    "metric_type": "duration",
+    "value": 641,
+    "unit": "milliseconds",
+    "context": "10-settings"
+  },
+  {
+    "name": "js_heap_used_mb",
+    "metric_type": "size",
+    "value": 3.49,
+    "unit": "megabytes",
+    "context": "11-api-keys-empty"
+  },
+  {
+    "name": "dom_node_count",
+    "metric_type": "numeric",
+    "value": 101,
+    "unit": "count",
+    "context": "11-api-keys-empty"
+  },
+  {
+    "name": "page_load_time_ms",
+    "metric_type": "duration",
+    "value": 634,
+    "unit": "milliseconds",
+    "context": "11-api-keys-empty"
+  },
+  {
+    "name": "js_heap_used_mb",
+    "metric_type": "size",
+    "value": 3.76,
+    "unit": "megabytes",
+    "context": "12-api-key-created"
+  },
+  {
+    "name": "dom_node_count",
+    "metric_type": "numeric",
+    "value": 117,
+    "unit": "count",
+    "context": "12-api-key-created"
+  },
+  {
+    "name": "js_heap_used_mb",
+    "metric_type": "size",
+    "value": 3.38,
+    "unit": "megabytes",
+    "context": "14-project-list-final"
+  },
+  {
+    "name": "dom_node_count",
+    "metric_type": "numeric",
+    "value": 66,
+    "unit": "count",
+    "context": "14-project-list-final"
+  },
+  {
+    "name": "page_load_time_ms",
+    "metric_type": "duration",
+    "value": 833,
+    "unit": "milliseconds",
+    "context": "14-project-list-final"
+  },
+  {
+    "name": "console_error_count",
+    "metric_type": "numeric",
+    "value": 0,
+    "unit": "count"
+  },
+  {
+    "name": "total_test_duration_ms",
+    "metric_type": "duration",
+    "value": 11141,
+    "unit": "milliseconds"
+  },
+  {
+    "name": "peak_js_heap_mb",
+    "metric_type": "size",
+    "value": 4.05,
+    "unit": "megabytes"
+  },
+  {
+    "name": "wasm_binary_size_kb",
+    "metric_type": "size",
+    "value": 6308.93,
+    "unit": "kilobytes"
+  }
+]

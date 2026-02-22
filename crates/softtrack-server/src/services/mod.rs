@@ -6,6 +6,7 @@ pub mod screenshots;
 pub mod analyses;
 pub mod auth;
 pub mod api_keys;
+pub mod members;
 
 use ras_auth_core::AuthenticatedUser;
 use ras_rest_core::RestError;
